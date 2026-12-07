@@ -350,7 +350,7 @@ H⁰[K²,G]≅G G = H⁰conn (∣ point ∣
 
 -- H¹(K²,G)
 H¹[K²,G]≅G×H¹[RP²,G] : (G : AbGroup ℓ)
-  → AbGroupEquiv (coHomGr 1 G KleinBottle) (AbDirProd G (coHomGr 1 G RP²))
+  → AbGroupEquiv (coHomGr 1 G KleinBottle) (dirProdAb G (coHomGr 1 G RP²))
 fst (H¹[K²,G]≅G×H¹[RP²,G] G) = isoToEquiv mainIso
   where
   F→ : (KleinBottle → EM G 1) → (RP² → EM G 1)
@@ -414,7 +414,7 @@ snd (H¹[K²,G]≅G×H¹[RP²,G] G) =
   lem = isSet× (is-set (snd G)) squash₂
 
 H¹[K²,G]≅G×G[2] : (G : AbGroup ℓ)
-  → AbGroupEquiv (coHomGr 1 G KleinBottle) (AbDirProd G (G [ 2 ]ₜ))
+  → AbGroupEquiv (coHomGr 1 G KleinBottle) (dirProdAb G (G [ 2 ]ₜ))
 H¹[K²,G]≅G×G[2] G =
   compGroupEquiv (H¹[K²,G]≅G×H¹[RP²,G] G)
     (GroupEquivDirProd idGroupEquiv (H¹[RP²,G]≅G[2] G))

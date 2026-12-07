@@ -140,7 +140,7 @@ H⁰[T²,G]≅G = H⁰conn (∣ base , base ∣
 --------- H¹(T²) -------------------------------
 
 H¹[T²,G]≅G×G : ∀ {ℓ} (G : AbGroup ℓ)
-  → AbGroupEquiv (coHomGr 1 G (S¹ × S¹)) (AbDirProd G G)
+  → AbGroupEquiv (coHomGr 1 G (S¹ × S¹)) (dirProdAb G G)
 H¹[T²,G]≅G×G G =
     (compGroupEquiv
       (invGroupEquiv (GroupIso→GroupEquiv theIso))
@@ -172,7 +172,7 @@ H¹[T²,G]≅G×G G =
         (funExt (toPropElim (λ _ → isOfHLevelPathP' 1 (hLevelEM G 1 _ _) _ _ )
           λ i j → rUnitₖ {G = G} 1 (p i) j)))))
 
-  theIso : AbGroupIso (AbDirProd (coHomGr 1 G S¹) (coHomGr 1 G S¹))  (coHomGr 1 G (S¹ × S¹))
+  theIso : AbGroupIso (dirProdAb (coHomGr 1 G S¹) (coHomGr 1 G S¹))  (coHomGr 1 G (S¹ × S¹))
   fst theIso = invIso typIso
   snd theIso = makeIsGroupHom
     (uncurry (ST.elim2 (λ _ _ → isSetΠ λ _ → isSetPathImplicit)

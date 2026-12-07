@@ -424,7 +424,7 @@ open FinitePresentation
 -- Induction principle for finitely presented abelian groups
 indFP : (P : AbGroup₀ → Type ℓ) → (∀ A → isProp (P A))
    → (∀ n → P (ℤAbGroup/ n))
-   → (∀ H K → P H → P K → P (AbDirProd H K))
+   → (∀ H K → P H → P K → P (dirProdAb H K))
    → (∀ A → isFinitelyPresented A → (P A))
 indFP P pr bas prod A = PT.rec (pr A)
   λ FP → subst P (AbGroupPath _ _ .fst
@@ -443,7 +443,7 @@ indFP P pr bas prod A = PT.rec (pr A)
 
 indFP' : (P : AbGroup ℓ' → Type ℓ) → (∀ A → isProp (P A))
    → (∀ n G → AbGroupIso G (ℤAbGroup/ n) → P G)
-   → (∀ H K → P H → P K → P (AbDirProd H K))
+   → (∀ H K → P H → P K → P (dirProdAb H K))
    → (∀ A → isFinitelyPresented A → (P A))
 indFP' {ℓ'} {ℓ} P prop bas prod A fpA = PT.rec (prop A) main fpA
   where
@@ -451,7 +451,7 @@ indFP' {ℓ'} {ℓ} P prop bas prod A fpA = PT.rec (prop A) main fpA
     open Iso
 
     LiftGroup : AbGroup ℓ-zero → AbGroup ℓ'
-    LiftGroup G = AbDirProd G (trivialAbGroup {ℓ'})     -- Owen's trick
+    LiftGroup G = dirProdAb G (trivialAbGroup {ℓ'})     -- Owen's trick
 
     LiftGroupIso : (G : AbGroup ℓ-zero) → AbGroupIso G (LiftGroup G)
     LiftGroupIso G .fst = invIso rUnit*×Iso
@@ -460,7 +460,7 @@ indFP' {ℓ'} {ℓ} P prop bas prod A fpA = PT.rec (prop A) main fpA
     LiftGroupIso G .snd .presinv _ = refl
 
     LiftDirProdIso : (H K : AbGroup ℓ-zero)
-      → AbGroupIso (LiftGroup (AbDirProd H K)) (AbDirProd (LiftGroup H) (LiftGroup K))
+      → AbGroupIso (LiftGroup (dirProdAb H K)) (dirProdAb (LiftGroup H) (LiftGroup K))
     LiftDirProdIso H K .fst .fun ((h , k) , _) = (h , tt*) , (k , tt*)
     LiftDirProdIso H K .fst .inv ((h , _) , (k , _)) = (h , k) , tt*
     LiftDirProdIso H K .fst .sec ((h , _) , (k , _)) = refl
