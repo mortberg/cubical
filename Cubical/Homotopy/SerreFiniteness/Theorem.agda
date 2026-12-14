@@ -13,10 +13,13 @@ open import Cubical.Data.Bool hiding (_≤_)
 open import Cubical.Data.Unit
 open import Cubical.Data.Nat.Order
 open import Cubical.Data.Sigma
+open import Cubical.Data.List using (List ; [] ; _∷_)
 
 open import Cubical.Algebra.AbGroup
 open import Cubical.Algebra.AbGroup.FinitePresentation
 open import Cubical.Algebra.AbGroup.FinitePresentation.Instances
+open import Cubical.Algebra.AbGroup.InvariantFactors
+open import Cubical.Algebra.AbGroup.InvariantFactors.Properties
 open import Cubical.Algebra.Group.Morphisms
 open import Cubical.Algebra.Group.MorphismProperties
 open import Cubical.Algebra.Group.Instances.Unit
@@ -96,3 +99,56 @@ isFPπSphere 1 (suc (suc m)) = subst isFinitelyPresented
   (sym (AbGroupPath _ _ .fst (πₙSᵐ≃0 1 (2 +ℕ m) (m , +-comm m 2))))
   isFPTrivialAbGroup
 isFPπSphere (suc (suc n)) m = isFPπAbS₊ n m
+
+------------------------------------------------------------------------
+-- The Serre finiteness theorem without propositional truncation
+
+-- Invariant factors are unique, so they can be extracted from the
+-- mere existence of a finite presentation. Hence every πₙ(Sᵐ) comes
+-- with an actual list of natural numbers d₁ ∣ ... ∣ dₖ (none of them 1)
+-- such that πₙ(Sᵐ) is merely isomorphic to ℤ/d₁ × ... × ℤ/dₖ
+saf→InvariantFactorsOfπ : (X : Pointed ℓ) → saf X → isConnected 3 (typ X)
+  → (n : ℕ) → InvariantFactorsOf (πAb n X)
+saf→InvariantFactorsOfπ X safX scX n =
+  isFP→InvariantFactorsOf (πAb n X) (saf→isFPπ X safX scX n)
+
+InvariantFactorsOfπSphere : (n m : ℕ) → InvariantFactorsOf (πSphere n m)
+InvariantFactorsOfπSphere n m =
+  isFP→InvariantFactorsOf (πSphere n m) (isFPπSphere n m)
+
+invariantFactorsπSphere : (n m : ℕ) → List ℕ
+invariantFactorsπSphere n m = InvariantFactorsOfπSphere n m .fst
+
+-- Any way of computing the invariant factors of πₙ(Sᵐ) gives the above list
+invariantFactorsπSphere≡ : (n m : ℕ) (ds : List ℕ)
+  → hasInvariantFactors (πSphere n m) ds → invariantFactorsπSphere n m ≡ ds
+invariantFactorsπSphere≡ n m =
+  InvariantFactorsOf≡ (πSphere n m) (InvariantFactorsOfπSphere n m)
+
+-- For the groups computed in Cubical.Homotopy.GroupsOfSpheres we get
+-- the expected lists
+invariantFactorsπₙSᵐ : (n m : ℕ) → n < m → invariantFactorsπSphere n m ≡ []
+invariantFactorsπₙSᵐ n m p =
+  invariantFactorsπSphere≡ n m []
+    (AbGroupIsoUnit→hasInvariantFactors (πSphere n m)
+      (GroupEquiv→GroupIso (πₙSᵐ≃0 n m p)))
+
+invariantFactorsπₙ₊₁Sⁿ⁺¹ : (n : ℕ)
+  → invariantFactorsπSphere (suc n) (suc n) ≡ 0 ∷ []
+invariantFactorsπₙ₊₁Sⁿ⁺¹ n =
+  invariantFactorsπSphere≡ (suc n) (suc n) (0 ∷ [])
+    (AbGroupIsoℤ/→hasInvariantFactors (πSphere (suc n) (suc n)) 0 znots
+      (GroupEquiv→GroupIso (πₙ₊₁Sⁿ⁺¹≃ℤ n)))
+
+invariantFactorsπ₃S² : invariantFactorsπSphere 3 2 ≡ 0 ∷ []
+invariantFactorsπ₃S² =
+  invariantFactorsπSphere≡ 3 2 (0 ∷ [])
+    (AbGroupIsoℤ/→hasInvariantFactors (πSphere 3 2) 0 znots
+      (GroupEquiv→GroupIso π₃S²≃ℤ))
+
+invariantFactorsπₙ₊₄Sⁿ⁺³ : (n : ℕ)
+  → invariantFactorsπSphere (4 +ℕ n) (3 +ℕ n) ≡ 2 ∷ []
+invariantFactorsπₙ₊₄Sⁿ⁺³ n =
+  invariantFactorsπSphere≡ (4 +ℕ n) (3 +ℕ n) (2 ∷ [])
+    (AbGroupIsoℤ/→hasInvariantFactors (πSphere (4 +ℕ n) (3 +ℕ n)) 2
+      (λ p → snotz (injSuc p)) (GroupEquiv→GroupIso (πₙ₊₄Sⁿ⁺³≃ℤ/2 n)))

@@ -420,6 +420,10 @@ module _ {ℓ} {G : AbGroup ℓ} (fpG : FinitePresentation G) where
               (compGroupIso (FPGroupNormalFormIso _ _ _)
                 (FPGroupNormalForm≅FPGroupNormalForm' _ _))))
 
+  -- The list above consists of consecutively divisible nonzero integers
+  isConsDivsNormalForm : isConsDivs (fst isFP→isFPGroupNormalForm)
+  isConsDivsNormalForm = divs .snd
+
 open FinitePresentation
 
 -- Induction principle for finitely presented abelian groups

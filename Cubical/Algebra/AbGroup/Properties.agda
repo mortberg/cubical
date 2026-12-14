@@ -2,7 +2,7 @@ module Cubical.Algebra.AbGroup.Properties where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Foundations.Function
-open import Cubical.Foundations.Isomorphism using (isoToEquiv)
+open import Cubical.Foundations.Isomorphism using (Iso ; isoToEquiv)
 
 open import Cubical.Algebra.AbGroup.Base
 open import Cubical.Algebra.Group
@@ -21,7 +21,7 @@ open import Cubical.Data.Fin hiding (_/_)
 import Cubical.HITs.PropositionalTruncation as PT
 
 private variable
-  ℓ ℓ' : Level
+  ℓ ℓ' ℓ'' : Level
 
 module AbGroupTheory (A : AbGroup ℓ) where
   open GroupTheory (AbGroup→Group A)
@@ -167,3 +167,44 @@ sumFinG-neg (suc n) {A} f =
 
 AbGroupIso→AbGroupEquiv : {G : AbGroup ℓ} {H : AbGroup ℓ'} → AbGroupIso G H → AbGroupEquiv G H
 AbGroupIso→AbGroupEquiv (e , h) = isoToEquiv e , h
+
+-- Hom(G × H , A) ≅ Hom(G , A) × Hom(H , A)
+module _ (G : AbGroup ℓ) (H : AbGroup ℓ') (A : AbGroup ℓ'') where
+  private
+    module G = AbGroupStr (snd G)
+    module H = AbGroupStr (snd H)
+    module A = AbGroupStr (snd A)
+    open IsGroupHom
+
+  AbGroupHomDirProdIso :
+    Iso (AbGroupHom (dirProdAb G H) A) (AbGroupHom G A × AbGroupHom H A)
+  fst (fst (Iso.fun AbGroupHomDirProdIso f)) g = fst f (g , H.0g)
+  snd (fst (Iso.fun AbGroupHomDirProdIso f)) = makeIsGroupHom λ x y →
+      cong (fst f) (ΣPathP (refl , sym (H.+IdR H.0g)))
+    ∙ pres· (snd f) (x , H.0g) (y , H.0g)
+  fst (snd (Iso.fun AbGroupHomDirProdIso f)) h = fst f (G.0g , h)
+  snd (snd (Iso.fun AbGroupHomDirProdIso f)) = makeIsGroupHom λ x y →
+      cong (fst f) (ΣPathP (sym (G.+IdR G.0g) , refl))
+    ∙ pres· (snd f) (G.0g , x) (G.0g , y)
+  fst (Iso.inv AbGroupHomDirProdIso (f₁ , f₂)) (g , h) = fst f₁ g A.+ fst f₂ h
+  snd (Iso.inv AbGroupHomDirProdIso (f₁ , f₂)) = makeIsGroupHom λ x y →
+      cong₂ A._+_ (pres· (snd f₁) (fst x) (fst y))
+                  (pres· (snd f₂) (snd x) (snd y))
+    ∙ AbGroupTheory.comm-4 A _ _ _ _
+  Iso.sec AbGroupHomDirProdIso (f₁ , f₂) = ΣPathP
+    ( GroupHom≡ (funExt λ g → cong (fst f₁ g A.+_) (pres1 (snd f₂)) ∙ A.+IdR _)
+    , GroupHom≡ (funExt λ h → cong (A._+ fst f₂ h) (pres1 (snd f₁)) ∙ A.+IdL _))
+  Iso.ret AbGroupHomDirProdIso f = GroupHom≡ (funExt λ (g , h) →
+      sym (pres· (snd f) (g , H.0g) (G.0g , h))
+    ∙ cong (fst f) (ΣPathP (G.+IdR g , H.+IdL h)))
+
+-- Hom(- , A) preserves isomorphisms
+AbGroupHomPrecompIso : {G : AbGroup ℓ} {H : AbGroup ℓ'} (A : AbGroup ℓ'')
+  → AbGroupIso G H → Iso (AbGroupHom G A) (AbGroupHom H A)
+Iso.fun (AbGroupHomPrecompIso A e) =
+  compGroupHom (GroupIso→GroupHom (invGroupIso e))
+Iso.inv (AbGroupHomPrecompIso A e) = compGroupHom (GroupIso→GroupHom e)
+Iso.sec (AbGroupHomPrecompIso A e) f =
+  GroupHom≡ (funExt λ x → cong (fst f) (Iso.sec (fst e) x))
+Iso.ret (AbGroupHomPrecompIso A e) f =
+  GroupHom≡ (funExt λ x → cong (fst f) (Iso.ret (fst e) x))

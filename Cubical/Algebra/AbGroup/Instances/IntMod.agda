@@ -3,6 +3,7 @@ module Cubical.Algebra.AbGroup.Instances.IntMod where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Foundations.Isomorphism
+open import Cubical.Foundations.Equiv
 open import Cubical.Foundations.HLevels
 open import Cubical.Foundations.Function
 
@@ -12,6 +13,7 @@ open import Cubical.Algebra.Group.Instances.Int
 open import Cubical.Algebra.AbGroup.Instances.Int
 open import Cubical.Algebra.Group.Instances.IntMod
 open import Cubical.Algebra.Group.Base
+open import Cubical.Algebra.Group.Morphisms
 open import Cubical.Algebra.Group.MorphismProperties
 open import Cubical.Algebra.Group.Properties
 open import Cubical.Algebra.Group.ZAction
@@ -21,11 +23,16 @@ open import Cubical.Data.Nat renaming (_+_ to _+ℕ_ ; _·_ to _·ℕ_)
 open import Cubical.Data.Nat.Order
 open import Cubical.Data.Nat.Order.Inductive
 open import Cubical.Data.Nat.Mod
+open import Cubical.Data.Nat.Divisibility
+open import Cubical.Data.Nat.GCD
 open import Cubical.Data.Int
   renaming (_+_ to _+ℤ_ ; _·_ to _·ℤ_ ; -_ to -ℤ_)
 open import Cubical.Data.Fin
 open import Cubical.Data.Fin.Arithmetic
 open import Cubical.Data.Sigma
+open import Cubical.Data.Sum
+
+open import Cubical.Relation.Nullary
 
 open import Cubical.HITs.SetQuotients as SQ
 open import Cubical.HITs.PropositionalTruncation as PT
@@ -419,3 +426,132 @@ Iso.ret (fst (ℤAbGroup/≅ℤAbGroup/' (negsuc n))) =
                                 (suc n ·ℕ (quotient a / suc n)))
                       ∙ cong pos (≡remainder+quotient (suc n) a))) ∣₁)
 snd (ℤAbGroup/≅ℤAbGroup/' k) = ℤAbGroup/'→ℤAbGroup/ k .snd
+
+-- Hom(ℤ/d , A) is the d-torsion of A
+module _ {ℓ : Level} (A : AbGroup ℓ) (d : ℕ) where
+  private
+    A' = AbGroup→Group A
+    module A = AbGroupStr (snd A)
+
+    quotHom : GroupHom ℤGroup (AbGroup→Group (ℤAbGroup/' (pos d)))
+    quotHom = [_] , makeIsGroupHom λ _ _ → refl
+
+    ℤ·Hom : fst A → GroupHom ℤGroup A'
+    ℤ·Hom a = (_ℤ[ A' ]· a) , makeIsGroupHom (distrℤ· A' a)
+
+  AbGroupHomℤ/'Iso : Iso (AbGroupHom (ℤAbGroup/' (pos d)) A) (fst (A [ d ]ₜ))
+  Iso.fun AbGroupHomℤ/'Iso f = fst f [ 1 ] ,
+      sym (homPresℤ· (compGroupHom quotHom f) 1 (pos d))
+    ∙ cong (fst f) (eq/ _ _ ∣ 1 , refl ∣₁)
+    ∙ IsGroupHom.pres1 (snd f)
+  Iso.inv AbGroupHomℤ/'Iso (a , p) =
+    /ImElim (multₗHom ℤAbGroup (pos d)) (ℤ·Hom a)
+      (GroupHom≡ (funExt λ z →
+          homPresℤ· (ℤ·Hom a) z (pos d)
+        ∙ homPresℤ· (multₗHom A (pos d)) a z
+        ∙ cong (z ℤ[ A' ]·_) p
+        ∙ rUnitℤ· A' z))
+  Iso.sec AbGroupHomℤ/'Iso (a , p) = Σ≡Prop (λ _ → A.is-set _ _) (A.+IdR a)
+  Iso.ret AbGroupHomℤ/'Iso f =
+    GroupHom≡ (funExt (SQ.elimProp (λ _ → A.is-set _ _) λ z →
+        sym (homPresℤ· (compGroupHom quotHom f) 1 z)
+      ∙ cong (λ w → fst f [ w ]) (rUnitℤ·ℤ z)))
+
+  AbGroupHomℤ/Iso : Iso (AbGroupHom (ℤAbGroup/ d) A) (fst (A [ d ]ₜ))
+  AbGroupHomℤ/Iso =
+    compIso (AbGroupHomPrecompIso A (invGroupIso (ℤAbGroup/≅ℤAbGroup/' (pos d))))
+            AbGroupHomℤ/'Iso
+
+-- The d-torsion of ℤ/n has gcd(d , n) elements
+private
+  <-·ʳ-nz : {a b c : ℕ} → ¬ c ≡ 0 → a < b → a ·ℕ c < b ·ℕ c
+  <-·ʳ-nz {c = zero} p _ = ⊥.rec (p refl)
+  <-·ʳ-nz {c = suc c} _ q = <-·ʳ q
+
+  <-·-cancelʳ' : {a b c : ℕ} → a ·ℕ c < b ·ℕ c → a < b
+  <-·-cancelʳ' {a} {b} p with splitℕ-< a b
+  ... | inl q = q
+  ... | inr q = ⊥.rec (<-asym p (≤-·ʳ q))
+
+  inj-·nz : {a b c : ℕ} → ¬ c ≡ 0 → a ·ℕ c ≡ b ·ℕ c → a ≡ b
+  inj-·nz {c = zero} p _ = ⊥.rec (p refl)
+  inj-·nz {c = suc c} _ q = inj-·sm q
+
+  ∣-cancelʳ-nz : {a b c : ℕ} → ¬ c ≡ 0 → (a ·ℕ c) ∣ (b ·ℕ c) → a ∣ b
+  ∣-cancelʳ-nz {c = zero} p _ = ⊥.rec (p refl)
+  ∣-cancelʳ-nz {c = suc c} _ q = ∣-cancelʳ c q
+
+  ·-swap : (a b c e : ℕ) → (a ·ℕ b) ·ℕ (c ·ℕ e) ≡ (a ·ℕ e) ·ℕ (b ·ℕ c)
+  ·-swap a b c e =
+      sym (·-assoc a b (c ·ℕ e))
+    ∙ cong (a ·ℕ_) (·-assoc b c e ∙ ·-comm (b ·ℕ c) e)
+    ∙ ·-assoc a e (b ·ℕ c)
+
+  mod≡0→∣ : (m y : ℕ) → y mod suc m ≡ 0 → suc m ∣ y
+  mod≡0→∣ m y p =
+    ∣ quotient y / suc m
+    , ·-comm _ (suc m) ∙ cong (_+ℕ suc m ·ℕ (quotient y / suc m)) (sym p)
+                       ∙ ≡remainder+quotient (suc m) y ∣₁
+
+  ∣→mod≡0 : (m y : ℕ) → suc m ∣ y → y mod suc m ≡ 0
+  ∣→mod≡0 m y = PT.rec (isSetℕ _ _)
+    λ (c , p) → cong (_mod suc m) (sym p) ∙ zero-charac-gen (suc m) c
+
+module _ (d m : ℕ) where
+  private
+    n = suc m
+    g = gcd d n
+
+    n' = ∣-untrunc (gcd[m,n]∣n d n) .fst
+    d' = ∣-untrunc (gcd[m,n]∣m d n) .fst
+
+    n'g≡n : n' ·ℕ g ≡ n
+    n'g≡n = ∣-untrunc (gcd[m,n]∣n d n) .snd
+
+    gn'≡n : g ·ℕ n' ≡ n
+    gn'≡n = ·-comm g n' ∙ n'g≡n
+
+    d'g≡d : d' ·ℕ g ≡ d
+    d'g≡d = ∣-untrunc (gcd[m,n]∣m d n) .snd
+
+    g≢0 : ¬ g ≡ 0
+    g≢0 = ¬gcdSuc≡0 d m
+
+    n'≢0 : ¬ n' ≡ 0
+    n'≢0 p = snotz (sym gn'≡n ∙ cong (g ·ℕ_) p ∙ sym (0≡m·0 g))
+
+    -- The solutions of d · x ≡ 0 mod n are the multiples of n'
+    multiple : (x : ℕ) → n ∣ (d ·ℕ x) → Σ[ k ∈ ℕ ] k ·ℕ n' ≡ x
+    multiple x p = ∣-untrunc (∣-cancelʳ-nz g≢0
+      (subst2 _∣_ (sym n'g≡n) (·-comm g x)
+        (subst (n ∣_) (gcd-factorʳ d n x) (gcd-greatest p (∣-left x)))))
+
+  Fin-gcd-Iso : Iso (Fin (gcd d (suc m)))
+                    (Σ[ x ∈ Fin (suc m) ] suc m ∣ (d ·ℕ fst x))
+  Iso.fun Fin-gcd-Iso (k , p) =
+      (k ·ℕ n' , <→<ᵗ (subst (k ·ℕ n' <_) gn'≡n (<-·ʳ-nz n'≢0 (<ᵗ→< p))))
+    , ∣ d' ·ℕ k , cong ((d' ·ℕ k) ·ℕ_) (sym n'g≡n)
+                ∙ ·-swap d' k n' g
+                ∙ cong (_·ℕ (k ·ℕ n')) d'g≡d ∣₁
+  Iso.inv Fin-gcd-Iso ((x , p) , q) =
+      multiple x q .fst
+    , <→<ᵗ (<-·-cancelʳ' (subst2 _<_ (sym (multiple x q .snd)) (sym gn'≡n) (<ᵗ→< p)))
+  Iso.sec Fin-gcd-Iso ((x , p) , q) =
+    Σ≡Prop (λ _ → isProp∣) (Σ≡Prop (λ _ → isProp<ᵗ) (multiple x q .snd))
+  Iso.ret Fin-gcd-Iso (k , p) =
+    Σ≡Prop (λ _ → isProp<ᵗ) (inj-·nz n'≢0 (multiple (k ·ℕ n') _ .snd))
+
+  private
+    ℤ·-toℕ : (d : ℕ) (x : Fin n)
+      → fst (pos d ℤ[ AbGroup→Group (ℤAbGroup/ n) ]· x) ≡ (d ·ℕ fst x) mod n
+    ℤ·-toℕ zero x = refl
+    ℤ·-toℕ (suc d) x = cong (λ y → (fst x +ℕ y) mod n) (ℤ·-toℕ d x)
+                     ∙ sym (mod-rCancel n (fst x) (d ·ℕ fst x))
+
+  ℤ/Torsion≃Fin : fst ((ℤAbGroup/ suc m) [ d ]ₜ) ≃ Fin (gcd d (suc m))
+  ℤ/Torsion≃Fin =
+    compEquiv
+      (Σ-cong-equiv-snd λ x → propBiimpl→Equiv (isSetFin _ _) isProp∣
+        (λ p → mod≡0→∣ m _ (sym (ℤ·-toℕ d x) ∙ cong fst p))
+        (λ q → Σ≡Prop (λ _ → isProp<ᵗ) (ℤ·-toℕ d x ∙ ∣→mod≡0 m _ q)))
+      (invEquiv (isoToEquiv Fin-gcd-Iso))

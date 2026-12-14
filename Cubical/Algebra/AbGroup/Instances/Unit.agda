@@ -12,7 +12,8 @@ open import Cubical.Algebra.Group.Instances.Unit using (UnitGroup)
 open import Cubical.Algebra.Group.Base using (GroupStr)
 open import Cubical.Algebra.Group.Morphisms using (GroupEquiv)
 open import Cubical.Algebra.Group.MorphismProperties
-  using (makeIsGroupHom ; GroupIso→GroupEquiv)
+  using (makeIsGroupHom ; GroupIso→GroupEquiv ; trivGroupHom ; GroupHom≡)
+open import Cubical.Algebra.Group.Morphisms using (IsGroupHom)
 
 private
   variable
@@ -56,3 +57,10 @@ isAbGroup (contrAbGroupStr c) =
                 (λ _ → isContr→isProp c _ _)
                 (λ _ → refl)
                 (λ _ _ → refl)
+
+-- There is a unique homomorphism out of the trivial group
+isContrAbGroupHomUnit : (A : AbGroup ℓ')
+  → isContr (AbGroupHom (UnitAbGroup {ℓ = ℓ}) A)
+fst (isContrAbGroupHomUnit A) = trivGroupHom
+snd (isContrAbGroupHomUnit A) f =
+  GroupHom≡ (funExt λ _ → sym (IsGroupHom.pres1 (snd f)))
